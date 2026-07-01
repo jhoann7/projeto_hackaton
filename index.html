@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LabShare - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>LabShare Dashboard</h1>
+        <div id="indicador-ociosidade" class="painel-topo">
+            Equipamentos Ativos: <span id="ativos-count">0</span> / Disponíveis: <span id="disponiveis-count">0</span>
+            <span id="info-usuario" class="hidden" style="margin-left: 20px; border-left: 1px solid white; padding-left: 20px;">
+                Olá, <strong id="nome-usuario-logado"></strong> 
+                <button id="btn-sair" style="margin-left: 10px; padding: 5px 10px; background: #e74c3c;">Sair</button>
+            </span>
+        </div>
+    </header>
+
+    <main>
+        <div id="tela-login" class="auth-container">
+            <div class="controle-painel auth-card">
+                <h2>Acesso Universitário</h2>
+                <form id="form-login">
+                    <input type="text" id="login-matricula" placeholder="Número de Matrícula" required>
+                    <input type="password" id="login-senha" placeholder="Senha" required>
+                    <button type="submit" class="btn-navegacao" style="width: 100%;">Entrar</button>
+                    <p>Não tem cadastro? <a href="#" id="link-ir-cadastro">Cadastre-se</a></p>
+                </form>
+            </div>
+        </div>
+
+        <div id="tela-cadastro" class="auth-container hidden">
+            <div class="controle-painel auth-card">
+                <h2>Novo Aluno/Pesquisador</h2>
+                <form id="form-cadastro">
+                    <input type="text" id="cad-nome" placeholder="Nome Completo" required>
+                    <input type="text" id="cad-matricula" placeholder="Número de Matrícula" required>
+                    <input type="password" id="cad-senha" placeholder="Senha" required>
+                    <button type="submit" class="btn-navegacao" style="width: 100%;">Registrar</button>
+                    <p>Já tem conta? <a href="#" id="link-ir-login">Faça Login</a></p>
+                </form>
+            </div>
+        </div>
+
+        <div id="tela-home" class="hidden">
+            <section class="controle-painel acoes-home">
+                <h2>Painel de Controle</h2>
+                <button id="btn-ir-inventario" class="btn-navegacao">Visualizar Inventário</button>
+            </section>
+
+            <section class="controle-painel">
+                <form id="form-solicitacao">
+                    <h2>Nova Solicitação</h2>
+                    <select id="equipamento-select" required>
+                        <option value="">Selecione um Equipamento Disponível</option>
+                    </select>
+                    <button type="submit">Registar Solicitação</button>
+                </form>
+            </section>
+
+            <section id="dashboard-cards" class="grid-cards">
+                </section>
+        </div>
+
+        <div id="tela-inventario" class="hidden">
+            <section class="controle-painel">
+                <div class="topo-inventario">
+                    <h2>Inventário de Equipamentos</h2>
+                    <button id="btn-voltar-home" class="btn-navegacao">⬅️ Voltar para Início</button>
+                </div>
+                <div id="lista-inventario" class="inventario-grid">
+                    </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
