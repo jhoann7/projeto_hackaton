@@ -28,17 +28,61 @@ let usuarios = JSON.parse(localStorage.getItem('usuariosLab')) || [];
 let usuarioAtual = JSON.parse(localStorage.getItem('usuarioAtualLab')) || null;
 
 const inventarioBase = [
+    // Equipamentos originais
     { id: 1, nome: 'Kit Arduino Avançado', categoria: 'Microcontrolador' },
     { id: 2, nome: 'Raspberry Pi 4', categoria: 'Microcontrolador' },
     { id: 3, nome: 'Sensor Ultrassónico', categoria: 'Sensor' },
     { id: 4, nome: 'Óculos VR Quest 2', categoria: 'Realidade Virtual' },
-    { id: 5, nome: 'Osciloscópio Digital', categoria: 'Medição' }
+    { id: 5, nome: 'Osciloscópio Digital', categoria: 'Medição' },
+    
+    // Novos equipamentos de TI e Audiovisual
+    { id: 6, nome: 'Portátil Dell Latitude', categoria: 'Computação' },
+    { id: 7, nome: 'Projetor Multimédia Epson', categoria: 'Audiovisual' },
+    { id: 8, nome: 'Câmara Canon DSLR', categoria: 'Audiovisual' },
+    { id: 9, nome: 'Mesa Digitalizadora Wacom', categoria: 'Design' },
+    { id: 10, nome: 'Tablet iPad Pro', categoria: 'Computação' },
+
+    // Novos equipamentos de Eletrónica e Engenharias
+    { id: 11, nome: 'Multímetro Digital Fluke', categoria: 'Medição' },
+    { id: 12, nome: 'Fonte de Alimentação de Bancada', categoria: 'Eletrónica' },
+    { id: 13, nome: 'Estação de Soldar Hikari', categoria: 'Eletrónica' },
+    { id: 14, nome: 'Drone DJI Mini 3', categoria: 'Robótica' },
+    { id: 15, nome: 'Microscópio Ótico Binocular', categoria: 'Biologia' }
 ];
 
 let solicitacoes = JSON.parse(localStorage.getItem('solicitacoesLab')) || [];
 let inventario = JSON.parse(localStorage.getItem('inventarioLab')) || inventarioBase;
 
-// --- 4. LÓGICA DE AUTENTICAÇÃO ---
+// --- FUNÇÃO DE TOASTS (NOTIFICAÇÕES FLUTUANTES) ---
+function mostrarToast(mensagem, tipo = 'aviso') {
+    let container = document.getElementById('toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        document.body.appendChild(container);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `toast ${tipo}`;
+    toast.innerText = mensagem;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+        toast.remove();
+    }, 3600);
+}
+
+// --- 4. LÓGICA DE AUTENTICAÇÃO E UTILIZADORES ---
+
+function atualizarUsuarioNaBase() {
+    if (!usuarioAtual) return;
+    const index = usuarios.findIndex(u => u.matricula === usuarioAtual.matricula);
+    if (index !== -1) {
+        usuarios[index] = usuarioAtual;
+        localStorage.setItem('usuariosLab', JSON.stringify(usuarios));
+        localStorage.setItem('usuarioAtualLab', JSON.stringify(usuarioAtual));
+    }
+}
 
 // Alternar entre Login e Cadastro
 linkIrCadastro.addEventListener('click', (e) => {
@@ -53,29 +97,28 @@ linkIrLogin.addEventListener('click', (e) => {
     telaLogin.classList.remove('hidden');
 });
 
-// Registrar novo usuário
+// Registar novo utilizador
 formCadastro.addEventListener('submit', (e) => {
     e.preventDefault();
     const nome = document.getElementById('cad-nome').value;
     const matricula = document.getElementById('cad-matricula').value;
     const senha = document.getElementById('cad-senha').value;
 
-    // Verifica se a matrícula já existe
     if (usuarios.some(u => u.matricula === matricula)) {
-        alert('Matrícula já cadastrada!');
+        mostrarToast('Matrícula já registada!', 'erro');
         return;
     }
 
-    usuarios.push({ nome, matricula, senha });
+    usuarios.push({ nome, matricula, senha, dataFimSuspensao: null });
     localStorage.setItem('usuariosLab', JSON.stringify(usuarios));
-    alert('Cadastro realizado com sucesso! Faça o login.');
+    mostrarToast('Registo realizado com sucesso! Inicie sessão.', 'sucesso');
     
     formCadastro.reset();
     telaCadastro.classList.add('hidden');
     telaLogin.classList.remove('hidden');
 });
 
-// Fazer Login
+// Iniciar Sessão
 formLogin.addEventListener('submit', (e) => {
     e.preventDefault();
     const matricula = document.getElementById('login-matricula').value;
@@ -87,25 +130,27 @@ formLogin.addEventListener('submit', (e) => {
         usuarioAtual = user;
         localStorage.setItem('usuarioAtualLab', JSON.stringify(usuarioAtual));
         formLogin.reset();
+        mostrarToast('Sessão iniciada com sucesso!', 'sucesso');
         iniciarSessao();
     } else {
-        alert('Matrícula ou senha incorretos!');
+        mostrarToast('Matrícula ou palavra-passe incorretos!', 'erro');
     }
 });
 
-// Fazer Logout
+// Terminar Sessão
 btnSair.addEventListener('click', () => {
     usuarioAtual = null;
     localStorage.removeItem('usuarioAtualLab');
     
-    // Esconder tudo e mostrar login
     telaHome.classList.add('hidden');
     telaInventario.classList.add('hidden');
     infoUsuario.classList.add('hidden');
     telaLogin.classList.remove('hidden');
+    
+    mostrarToast('Sessão terminada.', 'aviso');
 });
 
-// Verifica estado inicial da sessão
+// Verifica estado inicial
 function verificarSessao() {
     if (usuarioAtual) {
         iniciarSessao();
@@ -123,10 +168,10 @@ function iniciarSessao() {
     infoUsuario.classList.remove('hidden');
     nomeUsuarioLogado.innerText = usuarioAtual.nome;
     
-    atualizarEstado(); // Carrega os dados da dashboard
+    atualizarEstado();
 }
 
-// --- 5. NAVEGAÇÃO DA DASHBOARD ---
+// --- 5. NAVEGAÇÃO DO DASHBOARD ---
 btnIrInventario.addEventListener('click', () => {
     telaHome.classList.add('hidden');
     telaInventario.classList.remove('hidden');
@@ -137,7 +182,7 @@ btnVoltarHome.addEventListener('click', () => {
     telaHome.classList.remove('hidden');
 });
 
-// --- 6. LÓGICA DO SISTEMA (Inventário e Cartões) ---
+// --- 6. LÓGICA DO SISTEMA (Inventário, Cartões e Multas) ---
 function atualizarEstado() {
     localStorage.setItem('solicitacoesLab', JSON.stringify(solicitacoes));
     localStorage.setItem('inventarioLab', JSON.stringify(inventario));
@@ -170,8 +215,22 @@ function renderizarInventario() {
     });
 }
 
+// Submeter uma Nova Solicitação
 formSolicitacao.addEventListener('submit', function(e) {
     e.preventDefault();
+    
+    // VERIFICAÇÃO DE SUSPENSÃO
+    if (usuarioAtual && usuarioAtual.dataFimSuspensao) {
+        const agora = Date.now();
+        if (agora < usuarioAtual.dataFimSuspensao) {
+            const diasRestantes = Math.ceil((usuarioAtual.dataFimSuspensao - agora) / (1000 * 60 * 60 * 24));
+            mostrarToast(`Acesso Negado: Está suspenso por atraso na devolução. Faltam ${diasRestantes} dia(s) de bloqueio.`, 'erro');
+            return;
+        } else {
+            usuarioAtual.dataFimSuspensao = null;
+            atualizarUsuarioNaBase();
+        }
+    }
     
     const equipamentoId = parseInt(equipamentoSelect.value);
     const equipamentoEscolhido = inventario.find(item => item.id === equipamentoId);
@@ -180,18 +239,20 @@ formSolicitacao.addEventListener('submit', function(e) {
 
     const novaSolicitacao = {
         id: Date.now(),
-        aluno: usuarioAtual.nome, // <-- Pega automaticamente do usuário logado!
+        aluno: usuarioAtual.nome,
         equipamentoId: equipamentoEscolhido.id,
         nomeEquipamento: equipamentoEscolhido.nome,
         categoria: equipamentoEscolhido.categoria,
-        tempoRestante: 60,
+        tempoRestante: 60, // Temporizador de teste visual (60 segundos)
         status: 'Ativo'
     };
     
     solicitacoes.push(novaSolicitacao);
     atualizarEstado();
+    mostrarToast('Equipamento solicitado com sucesso!', 'sucesso');
 });
 
+// Renderizar os Cartões (Apenas redesenha os cartões, não o formulário)
 function renderizarCards() {
     cardsContainer.innerHTML = '';
     let ativos = 0;
@@ -207,17 +268,30 @@ function renderizarCards() {
         if (porcentagem >= 50 && porcentagem < 85) corBarra = '#f1c40f'; 
         else if (porcentagem >= 85) corBarra = '#e74c3c'; 
 
+        let textoTempo = `<p class="tempo">Tempo Restante: ${req.tempoRestante}s</p>`;
+        if (req.tempoRestante < 0) {
+            const diasMulta = Math.abs(req.tempoRestante);
+            textoTempo = `<p class="tempo" style="color: #c0392b;">Em atraso! Multa gerada: ${diasMulta} dia(s)</p>`;
+        }
+
+        let botaoHTML = '';
+        if (usuarioAtual && usuarioAtual.nome === req.aluno) {
+            botaoHTML = `<button onclick="devolverEquipamento(${req.id})">Registar Devolução</button>`;
+        } else {
+            botaoHTML = `<button disabled style="background-color: #bdc3c7; cursor: not-allowed; color: #7f8c8d;">Em uso por ${req.aluno}</button>`;
+        }
+
         const card = document.createElement('div');
         card.className = `card ${req.tempoRestante <= 0 ? 'atraso-critico' : ''}`;
         
         card.innerHTML = `
             <h3>${req.nomeEquipamento}</h3>
             <p><strong>Investigador:</strong> ${req.aluno}</p>
-            <p class="tempo">Tempo Restante: ${req.tempoRestante}s</p>
+            ${textoTempo}
             <div class="barra-progresso-container">
                 <div class="barra-progresso-fill" style="width: ${porcentagem}%; background-color: ${corBarra};"></div>
             </div>
-            <button onclick="devolverEquipamento(${req.id})">Registar Devolução</button>
+            ${botaoHTML}
         `;
         cardsContainer.appendChild(card);
     });
@@ -226,23 +300,45 @@ function renderizarCards() {
     disponiveisCount.innerText = inventario.length - ativos;
 }
 
+// Devolver Equipamento
 window.devolverEquipamento = function(id) {
-    solicitacoes = solicitacoes.filter(req => req.id !== id);
-    atualizarEstado();
+    const solicitacao = solicitacoes.find(req => req.id === id);
+    
+    if (solicitacao && usuarioAtual && solicitacao.aluno === usuarioAtual.nome) {
+        
+        if (solicitacao.tempoRestante < 0) {
+            const diasSuspensao = Math.abs(solicitacao.tempoRestante);
+            const milissegundosSuspensao = diasSuspensao * 24 * 60 * 60 * 1000;
+            
+            usuarioAtual.dataFimSuspensao = Date.now() + milissegundosSuspensao;
+            atualizarUsuarioNaBase();
+            
+            mostrarToast(`ATENÇÃO: Devolveu com atraso. A sua conta foi suspensa por ${diasSuspensao} dia(s).`, 'erro');
+        } else {
+            mostrarToast('Equipamento devolvido com sucesso!', 'sucesso');
+        }
+
+        solicitacoes = solicitacoes.filter(req => req.id !== id);
+        atualizarEstado();
+    } else {
+        mostrarToast('Acesso negado: Só pode devolver os seus próprios equipamentos.', 'erro');
+    }
 }
 
+// Temporizador Global (Modificado para não interferir na caixa de seleção)
 setInterval(() => {
     let houveAlteracao = false;
     solicitacoes.forEach(req => {
-        if (req.tempoRestante > 0) {
-            req.tempoRestante--;
-            houveAlteracao = true;
-        }
+        req.tempoRestante--;
+        houveAlteracao = true;
     });
+    
     if (houveAlteracao && usuarioAtual) {
-        atualizarEstado();
+        // Atualiza apenas os cartões visualmente para não apagar o seletor do formulário
+        localStorage.setItem('solicitacoesLab', JSON.stringify(solicitacoes));
+        renderizarCards();
     }
 }, 1000);
 
-// Inicia o fluxo verificando se alguém já está logado
+// Início do Fluxo
 verificarSessao();
